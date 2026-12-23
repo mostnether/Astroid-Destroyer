@@ -8,6 +8,19 @@ class Player(pygame.sprite.Sprite):
         self.rect = self.image.get_frect(center = (WINDOW_WIDTH/2+50,WINDOW_HEIGHT/2+80))
         self.player_direction = pygame.math.Vector2(0,0)
         self.player_speed = 200
+        # cooldown
+        self.can_shoot = True
+        self.laser_shoot_time = 0
+        self.cooldown_duration = 400
+
+    def laser_timer(self):
+        if not self.can_shoot:
+            current_time = pygame.time.get_ticks()
+            if current_time - self.laser_shoot_time >= self.cooldown_duration:
+                            self.can_shoot = True
+            
+        
+         
 
     def update(self, dt):
         #pygame.key
@@ -20,9 +33,14 @@ class Player(pygame.sprite.Sprite):
             self.rect.center += self.player_direction * self.player_speed * dt
             
             recent_keys = pygame.key.get_just_pressed()
-            if recent_keys[pygame.K_SPACE]:
-               print("fire laser")
-
+            if recent_keys[pygame.K_SPACE] and self.can_shoot:
+               Laser(laser_surf, self.rect.midtop, all_sprites)
+               self.can_shoot = False
+               self.laser_shoot_time = pygame.time.get_ticks()
+            
+            self.laser_timer()
+            current_time = pygame.time.get_ticks()
+            
 class Star(pygame.sprite.Sprite):
     def __init__(self, groups, star_surface):
         super().__init__(groups)
@@ -30,7 +48,19 @@ class Star(pygame.sprite.Sprite):
         self.rect = self.image.get_frect(center = (random.randint(0, WINDOW_WIDTH), random.randint(0, WINDOW_HEIGHT)))
         # expression for value in iterable if condition
         
+class Laser(pygame.sprite.Sprite):
+     def __init__(self, surf, pos, groups):
+        super().__init__(groups)
+        self.image =surf
+        self.rect = self.image.get_frect(midbottom = pos)
 
+     def update(self, dt):
+      self.rect.centery -= 400 * dt
+      if self.rect.bottom < 0 :
+           self.kill()
+     
+
+          
     
 
 pygame.init()
@@ -58,6 +88,11 @@ player = Player(all_sprites)
 running = True
 clock = pygame.time.Clock()
 
+##CUSTOM events -> meteor events
+
+meteor_event = pygame.event.custom_type()
+pygame.time.set_timer(meteor_event, 500)
+
 
 x = 100
 while running:
@@ -68,6 +103,8 @@ while running:
     for event in pygame.event.get():
         if event.type == 256:
             running = False
+        if event.type == meteor_event:
+             print("create meteor")
         
         #if event.type == pygame.MOUSEMOTION:
         #    print(event.pos)
