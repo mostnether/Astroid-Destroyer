@@ -1,5 +1,6 @@
 import pygame
 import random
+from random import uniform
 #Sprites draw and update
 class Player(pygame.sprite.Sprite):
     def __init__(self, groups):
@@ -59,31 +60,44 @@ class Laser(pygame.sprite.Sprite):
       if self.rect.bottom < 0 :
            self.kill()
      
+class Meteor(pygame.sprite.Sprite):
+    def __init__(self, surf, pos, groups):
+         super().__init__(groups)
+         self.image = surf
+         self.rect = self.image.get_frect(center = pos)
+         self.start_time = pygame.time.get_ticks()
+         self.lifetime = 2000
+         self.direction = pygame.Vector2(uniform(-0.5,0.5),1)
+         self.speed = random.randint(400,500)
 
+    def update(self, dt):
+         self.rect.center += self.speed * self.direction * dt
+         if pygame.time.get_ticks() - self.start_time >= self.lifetime:
+              self.kill()
           
     
-
+#general setup
 pygame.init()
 
 WINDOW_WIDTH = 640
 WINDOW_HEIGHT  = 600
 display_surface = pygame.display.set_mode((WINDOW_WIDTH ,WINDOW_HEIGHT ))
+running = True
+clock = pygame.time.Clock()
 pygame.display.set_caption("Astroid Destroyer")
 sprite_sheet = pygame.image.load("resources/assets-bck.png")
 
-
+#imports
 laser_surf = pygame.image.load("resources/laser4.png").convert_alpha()
-laser_rect = laser_surf.get_frect(bottomleft= (20, WINDOW_HEIGHT -20))
-star_surface = pygame.image.load("resources/star_base.png").convert_alpha()
-astroid_surf = sprite_sheet.subsurface(13,274,200,200).convert_alpha()
-astroid_rect = astroid_surf.get_frect(center = (WINDOW_WIDTH/2,WINDOW_HEIGHT/2))
+star_surface = pygame.transform.scale_by(pygame.image.load("resources/star_base.png").convert_alpha(),0.25)
+astroid_surf = pygame.transform.scale_by(sprite_sheet.subsurface(13,274,200,200).convert_alpha(),0.25)
+
+#sprites
 all_sprites = pygame.sprite.Group()
 for i in range(20):
         Star(all_sprites, star_surface)
 player = Player(all_sprites) 
 
-#player_surf = sprite_sheet.subsurface(15,10,135,134).convert_alpha()
-#player_rect = player_surf.get_frect(center = (WINDOW_WIDTH/2+50,WINDOW_HEIGHT/2+80))
 
 running = True
 clock = pygame.time.Clock()
@@ -104,7 +118,8 @@ while running:
         if event.type == 256:
             running = False
         if event.type == meteor_event:
-             print("create meteor")
+             x, y = random.randint(0, WINDOW_WIDTH), random.randint(-200, -100)
+             Meteor(astroid_surf, (x,y), all_sprites)
         
         #if event.type == pygame.MOUSEMOTION:
         #    print(event.pos)
